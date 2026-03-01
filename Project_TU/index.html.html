@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Когнитивен Анализ | ТУ-София</title>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg-glass: rgba(10, 15, 30, 0.88);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: #020617;
+        }
+
+        .quiz-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+            padding: 30px;
+            width: 90%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7);
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            animation: startAppear 1s ease-out forwards 0.5s;
+        }
+
+        @keyframes startAppear { to { opacity: 1; } }
+
+        .study-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-weight: 800;
+            line-height: 1.4;
+        }
+
+        .header-logos {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            height: 45px;
+            width: auto;
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.3));
+        }
+
+        .progress-bar {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            color: #94a3b8;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            line-height: 1.4;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 15px 20px;
+            border-radius: 14px;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease-out;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--primary);
+        }
+
+        .selected-success {
+            background: var(--success) !important;
+            border-color: #6ee7b7 !important;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+        .selected-error {
+            background: var(--error) !important;
+            border-color: #fca5a5 !important;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+
+        #rationale-box {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 12px;
+            display: none;
+            font-style: italic;
+            line-height: 1.5;
+            background: rgba(255, 255, 255, 0.03);
+            text-align: left;
+            border-left: 4px solid var(--primary);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } }
+
+        .next-btn {
+            margin-top: 25px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            width: 100%;
+            font-size: 1.1rem;
+        }
+
+        .result-title { font-size: 1.8rem; margin-bottom: 20px; font-weight: 800; }
+        .result-desc { line-height: 1.7; font-size: 1.05rem; text-align: justify; color: #cbd5e1; }
+
+        .quiz-card::-webkit-scrollbar { width: 4px; }
+        .quiz-card::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="quiz-card" id="quiz">
+    <div class="study-title">
+        Изследване на загубата на когнитивни граници и здраве в свят, в който "винаги на линия" е новото нормално
+    </div>
+    
+    <div class="header-logos">
+        <img src="logo-tu-sofia.png.png" alt="ТУ-София" class="logo" onerror="this.style.display='none'">
+        <img src="logo-sf.png.png" alt="Стопански Факултет" class="logo" onerror="this.style.display='none'">
+    </div>
+    
+    <div id="quiz-content">
+        <div id="age-selection">
+            <div class="question-text">Моля, изберете Вашата възрастова група:</div>
+            <div class="options-grid">
+                <button class="option-btn" onclick="setAge('Под 18')">Под 18</button>
+                <button class="option-btn" onclick="setAge('18-25')">18 - 25</button>
+                <button class="option-btn" onclick="setAge('26-40')">26 - 40</button>
+                <button class="option-btn" onclick="setAge('41-60')">41 - 60</button>
+                <button class="option-btn" onclick="setAge('Над 60')">Над 60</button>
+            </div>
+        </div>
+
+        <div id="quiz-questions" style="display: none;">
+            <div class="progress-bar" id="progress">Въпрос 1 от 12</div>
+            <div class="question-text" id="question">Зареждане...</div>
+            <div class="options-grid" id="options"></div>
+            <div id="rationale-box"></div>
+            <button class="next-btn" id="next" onclick="handleNext()">Следващ въпрос →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- АНИМАЦИЯ НА ЧАСТИЦИ (БЕЗ ПРОМЯНА) ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let w, h, particles;
+    const particleCount = 100;
+    const baseColor = [99, 102, 241];
+
+    function initCanvas() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        particles = [];
+        for (let i = 0; i < particleCount; i++) particles.push(new Particle());
+    }
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * w;
+            this.y = Math.random() * h;
+            this.vx = (Math.random() - 0.5) * 0.3;
+            this.vy = (Math.random() - 0.5) * 0.3;
+            this.radius = Math.random() * 2 + 1;
+        }
+        update() {
+            this.x += this.vx; this.y += this.vy;
+            if (this.x < 0 || this.x > w) this.vx *= -1;
+            if (this.y < 0 || this.y > h) this.vy *= -1;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${baseColor[0]}, ${baseColor[1]}, ${baseColor[2]}, 0.5)`;
+            ctx.fill();
+        }
+    }
+
+    function animate() {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.2)';
+        ctx.fillRect(0, 0, w, h);
+        particles.forEach(p => { p.update(); p.draw(); });
+        for (let i = 0; i < particleCount; i++) {
+            for (let j = i + 1; j < particleCount; j++) {
+                const dist = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y);
+                if (dist < 120) {
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.strokeStyle = `rgba(99, 102, 241, ${0.2 * (1 - dist/120)})`;
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    animate();
+
+    // --- ЛОГИКА НА КУИЗА ---
+    const questions = [
+        { q: "Колко време ви отнема да се върнете към фокус след едно „бързо“ прекъсване?", a: ["0 минути – превключвам мигновено", "Около 5-10 минути", "Над 20 минути"], pts: [0, 1, 2], r: ["🔴 Илюзия! Мозъкът не е превключвател. Когнитивният остатък намалява капацитета ви.", "🟠 Дори краткото прекъсване фрагментира работната памет.", "🟢 Точно така! Науката доказва, че са нужни средно 23 минути за пълен рестарт."] },
+        { q: "Изпитвате ли „Призрачна вибрация“ (телефонът вибрира, а няма нищо)?", a: ["Редовно", "Рядко", "Никога"], pts: [0, 1, 2], r: ["🔴 Знак за дигитална хипервигилност. Мозъкът ви е в постоянен боен режим.", "🟠 Нервната ви система е под лек дигитален стрес.", "🟢 Браво! Запазили сте биологична автономност."] },
+        { q: "Какво правите в първите 60 секунди след събуждане?", a: ["Проверявам телефона веднага", "Пия вода, но пак поглеждам екрана", "Поне 1 час не докосвам устройство"], pts: [0, 1, 2], r: ["🔴 Започвате деня в „реактивен режим“ под чужд контрол.", "🟠 Дайте на мозъка си преход без синя светлина.", "🟢 Идеално! Позволявате на алфа-вълните да се стабилизират."] },
+        { q: "Чувствате ли се „пасивен пушач“, когато колеги пишат след работно време?", a: ["Да, чувствам се длъжен да следя", "Напрягам се, но не винаги отговарям", "Игнорирам ги до сутринта"], pts: [0, 1, 2], r: ["🔴 Това е дигитален пасивен стрес. Кортизолът ви се вдига излишно.", "🟠 Мозъкът ви остава „закачен“ за работата.", "🟢 Здрави когнитивни граници!"] },
+        { q: "Колко раздела (tabs) имате отворени в браузъра си в момента?", a: ["Над 15 – всичко ми е важно", "Между 5 и 10", "Под 5"], pts: [0, 1, 2], r: ["🔴 Дигитален хаос. Всеки таб източва част от фокуса ви.", "🟠 Средно ниво на когнитивен шум.", "🟢 Минимализъм. Целият ресурс е за текущата задача."] },
+        { q: "Можете ли да четете книга 30 мин без да проверите телефона си?", a: ["Категорично не", "Трудно, изисква воля", "Да, без проблем"], pts: [0, 1, 2], r: ["🔴 Вашият мозък е пристрастен към бързи допаминови стимули.", "🟠 Мускулът на вниманието ви е отслабнал.", "🟢 Вие владеете умението за „Дълбока работа“."] },
+        { q: "Усещате ли „мозъчна мъгла“ в края на работната седмица?", a: ["Всеки петък съм „изпържен“", "Понякога, ако седмицата е тежка", "Рядко, управлявам енергията си"], pts: [0, 1, 2], r: ["🔴 Мозъкът ви работи „на червено“. Нужен е спешен рестарт.", "🟠 Системата ви има нужда от почистване на кеша.", "🟢 Вие сте когнитивен стратег."] },
+        { q: "Изпитвате ли нетърпение, ако видео не ви грабне в първите 5 сек?", a: ["Да, превъртам веднага", "Понякога, зависи от темата", "Не, мога да изчакам"], pts: [0, 1, 2], r: ["🔴 „TikTok мозък“. Вашето търпение е ерозирало.", "🟠 Свикнали сте на бърза информация.", "🟢 Вие владеете аналитично търпение."] },
+        { q: "Бихте ли намалили заплатата си с 5% срещу пълна офлайн тишина?", a: ["Не, парите са по-важни", "Може би, ако гарантират спокойствие", "Веднага"], pts: [0, 1, 2], r: ["🔴 Заменяте биологичен капитал за финансов – лоша стратегия.", "🟠 Осъзнавате, че тишината е новият лукс.", "🟢 Спокойният мозък произвежда по-висока стойност."] },
+        { q: "Изпращате ли мейли късно вечер само за да видят, че работите?", a: ["Да, част е от играта", "Рядко, под натиск", "Никога"], pts: [0, 1, 2], r: ["🔴 Жертвате съня си за илюзия на продуктивност.", "🟠 Внимавайте, това е пътят към прегаряне.", "🟢 Вие се оценявате по резултатите, не по часа."] },
+        { q: "Ако мозъкът ви беше хардуер, в какво състояние е сега?", a: ["Прегрял (Overheating)", "Забавен (Slow response)", "Оптимизиран (Fast & Clean)"], pts: [0, 1, 2], r: ["🔴 Хардуерен фалит. Системата ще изключи сама.", "🟠 Твърде много фонови процеси. Затворете излишните.", "🟢 Перфектен мениджмънт на ресурсите."] },
+        { q: "Какъв е балансът на тялото ви в края на деня?", a: ["На дебело червено", "Около нулата", "На печалба"], pts: [0, 1, 2], r: ["🔴 Живеете на когнитивен кредит с висока лихва.", "🟠 Живеете „от заплата до заплата“ на енергия.", "🟢 Вие сте енергиен милионер!"] }
+    ];
+
+    let current = 0;
+    let totalScore = 0;
+    let userAge = "";
+    const SHEETDB_URL = 'https://sheetdb.io/api/v1/nzxi4w1bgmh0z';
+
+    function setAge(age) {
+        userAge = age;
+        document.getElementById('age-selection').style.display = 'none';
+        document.getElementById('quiz-questions').style.display = 'block';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = questions[current];
+        document.getElementById('progress').innerText = `Въпрос ${current + 1} от 12`;
+        document.getElementById('question').innerText = qData.q;
+        const optionsEl = document.getElementById('options');
+        optionsEl.innerHTML = '';
+        document.getElementById('rationale-box').style.display = 'none';
+        document.getElementById('next').style.display = 'none';
+
+        qData.a.forEach((ans, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = ans;
+            btn.onclick = () => selectOption(i, btn);
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    function selectOption(idx, btn) {
+        const qData = questions[current];
+        totalScore += qData.pts[idx];
+        document.querySelectorAll('.option-btn').forEach(b => b.style.pointerEvents = 'none');
+        btn.classList.add(qData.pts[idx] === 2 ? 'selected-success' : 'selected-error');
+        const rBox = document.getElementById('rationale-box');
+        rBox.innerHTML = qData.r[idx];
+        rBox.style.display = 'block';
+        document.getElementById('next').style.display = 'block';
+    }
+
+    function handleNext() {
+        current++;
+        if (current < questions.length) loadQuestion();
+        else showResult();
+    }
+
+    function showResult() {
+        let title, desc, color;
+        if (totalScore <= 8) {
+            title = "🔴 Когнитивен фалит";
+            color = "#ef4444";
+            desc = "Вашата диагностика показва, че мозъкът Ви работи в авариен режим. Когнитивните Ви граници са силно компрометирани, което води до работа на „биологичен кредит“. Спешно се нуждаете от систематична дигитална хигиена, за да избегнете дълготраен професионален колабс и прегаряне.";
+        } else if (totalScore <= 17) {
+            title = "🟠 Дигитален пасивен пушач";
+            color = "#f59e0b";
+            desc = "Вие се намирате в рисковата зона на адаптация. Въпреки усилията Ви за баланс, дигиталната среда и фрагментираното внимание източват когнитивния Ви ресурс по-бързо, отколкото успявате да го възстановите. Необходими са по-строги граници за защита на Вашата ментална енергия.";
+        } else {
+            title = "🟢 Когнитивен атлет";
+            color = "#10b981";
+            desc = "Поздравления! Вие притежавате изключително високо ниво на когнитивна автономност. Успявате да запазите дълбокия си фокус в свят на дигитален шум. Вие сте еталон за устойчива продуктивност и висока умствена ефективност в съвременната икономика на вниманието.";
+        }
+
+        // ИЗПРАЩАНЕ КЪМ GOOGLE SHEETS
+        fetch(SHEETDB_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                data: [{
+                    'Дата': new Date().toLocaleString('bg-BG'),
+                    'Резултат': title,
+                    'Точки': totalScore,
+                    'Възраст': userAge
+                }]
+            })
+        });
+
+        document.getElementById('quiz-content').innerHTML = `
+            <div class="result-title" style="color:${color}">${title}</div>
+            <div class="result-desc">${desc}</div>
+            <button class="next-btn" style="display:block; margin-top:40px" onclick="location.reload()">Започни наново</button>
+        `;
+    }
+</script>
+</body>
+</html>
